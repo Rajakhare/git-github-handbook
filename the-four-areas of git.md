@@ -1,4 +1,4 @@
-# 2.24 Final Understanding — The Four Areas of Git
+# The Four Areas of Git
 
 The main purpose of this chapter is to understand **where your changes exist at different points in the Git workflow**.
 
