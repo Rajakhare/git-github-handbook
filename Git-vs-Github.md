@@ -1,4 +1,4 @@
-How Git, GitHub, and the Four Areas Connect
+# How Git, GitHub, and the Four Areas Connect
 
 The most important idea in this chapter is that **Git separates your current work, selected changes, recorded history, and shared history**.
 
