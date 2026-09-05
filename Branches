@@ -1,0 +1,409 @@
+## 🧠 What I Should Remember
+
+### Branches
+
+A **branch is not a separate copy of the project**.
+
+A branch is essentially a **movable reference/pointer to a commit**.
+
+```text
+A ─── B ─── C ─── D
+                  ↑
+                main
+```
+
+The branch name `main` points to commit `D`.
+
+If we create a feature branch:
+
+```text
+          E ─── F
+         ↑       ↑
+       branch   feature/login
+      started
+        from C
+
+A ─── B ─── C ─── D
+                  ↑
+                main
+```
+
+Both branches can point into the same commit history.
+
+The important idea is:
+
+> **Creating a branch does not copy the entire project. It creates another reference to a commit.**
+
+This is why creating branches is extremely fast and inexpensive compared with making a complete copy of the project.
+
+---
+
+### HEAD
+
+`HEAD` tells Git **where you are currently positioned**.
+
+Normally, `HEAD` points to your current branch:
+
+```text
+HEAD
+ ↓
+main
+ ↓
+D
+
+A ─── B ─── C ─── D
+```
+
+When you switch to another branch:
+
+```text
+HEAD
+ ↓
+feature/login
+       ↓
+       F
+
+A ─── B ─── C ─── D
+              \
+               E ─── F
+```
+
+Now your work is happening on `feature/login`.
+
+When you create a new commit, the current branch moves forward to that new commit.
+
+```text
+A ─── B ─── C ─── D ─── E
+                         ↑
+                       main
+```
+
+So remember the relationship:
+
+```text
+HEAD
+ ↓
+current branch
+ ↓
+current commit
+```
+
+> **Core mental model:**
+> **A branch is a movable pointer to a commit, while HEAD tells Git which branch or commit you are currently on.**
+
+---
+
+## Branch Commands
+
+The commands mainly perform operations on these pointers.
+
+```bash
+git branch
+```
+
+Lists local branches.
+
+```bash
+git branch new-feature
+```
+
+Creates a new branch but **does not switch to it**.
+
+```bash
+git switch new-feature
+```
+
+Moves you to the existing branch.
+
+```bash
+git switch -c new-feature
+```
+
+Creates a new branch and switches to it.
+
+Older but still commonly encountered commands:
+
+```bash
+git checkout new-feature
+git checkout -b new-feature
+```
+
+`git switch` is generally clearer for branch switching because Git introduced it specifically to separate branch operations from the many other things `checkout` can do.
+
+---
+
+## Branch Deletion
+
+```bash
+git branch -d feature/x
+```
+
+Safely deletes a local branch when Git determines it has been merged.
+
+```bash
+git branch -D feature/x
+```
+
+Force-deletes the local branch even if Git considers it unmerged.
+
+> **Important:** deleting a branch deletes the **reference**, not necessarily the commits immediately. If those commits are no longer reachable from another reference, Git may eventually remove them during garbage collection.
+
+A remote branch is a separate reference on the remote repository:
+
+```bash
+git push origin --delete feature/x
+```
+
+This removes the branch reference from the remote.
+
+---
+
+# Remotes
+
+A **remote is a name associated with another Git repository**.
+
+For example:
+
+```text
+origin → https://github.com/user/project.git
+```
+
+`origin` is only a conventional name. It is not a special type of repository.
+
+You can have multiple remotes:
+
+```text
+origin   → your repository
+upstream → original repository
+```
+
+For example, when contributing to someone else's project through a fork:
+
+```text
+Your GitHub fork
+      ↑
+    origin
+
+Original project
+      ↑
+   upstream
+```
+
+The important idea:
+
+> **A remote is simply a reference/name that tells Git where another repository is located.**
+
+---
+
+# Fetch vs Pull vs Push
+
+These three commands are often confused because all three involve communication with a remote repository.
+
+### `git fetch`
+
+```bash
+git fetch origin
+```
+
+Downloads information about new commits and updates your remote-tracking references.
+
+It **does not integrate those changes into your current branch** and normally does not modify your working files.
+
+Think:
+
+```text
+Remote Repository
+       ↓
+   git fetch
+       ↓
+Local knowledge of remote
+```
+
+Your current work remains where it was.
+
+Therefore, `fetch` is a useful and low-risk way to inspect what changed remotely before deciding what to integrate.
+
+---
+
+### `git pull`
+
+```bash
+git pull origin main
+```
+
+`git pull` is essentially:
+
+```text
+git fetch
+   +
+integrate the fetched changes
+```
+
+The integration can happen through a **merge or a rebase**, depending on your configuration and options.
+
+Think:
+
+```text
+Remote Repository
+       ↓
+     fetch
+       ↓
+Fetched commits
+       ↓
+merge / rebase
+       ↓
+Current branch
+```
+
+Because the fetched changes are being integrated into your branch, **conflicts can occur during the integration step**.
+
+---
+
+### `git push`
+
+```bash
+git push origin main
+```
+
+Sends your local commits to the remote repository and updates the corresponding remote branch/reference, assuming the remote accepts the update.
+
+Think:
+
+```text
+Local Repository
+       ↓
+    git push
+       ↓
+Remote Repository
+```
+
+So the simplest mental model is:
+
+```text
+fetch → bring information IN
+pull  → bring information IN + integrate it
+push  → send your commits OUT
+```
+
+---
+
+# Why `fetch` Before `pull` Can Be Useful
+
+Suppose your local branch is:
+
+```text
+A ─── B ─── C
+            ↑
+          main
+```
+
+But the remote has moved forward:
+
+```text
+A ─── B ─── C ─── D ─── E
+```
+
+You don't yet know what `D` and `E` contain.
+
+Instead of immediately integrating them, you can:
+
+```bash
+git fetch origin
+```
+
+Now Git knows about the remote changes.
+
+You can inspect them:
+
+```bash
+git log origin/main
+```
+
+and compare them with your local branch.
+
+Only after understanding the incoming changes do you decide whether to merge or rebase.
+
+> **Core idea:**
+> `fetch` lets you **see and understand remote changes first**.
+> `pull` goes one step further by **integrating those changes into your current branch**.
+
+---
+
+# 🔑 The Complete Mental Model
+
+At this point, connect everything together:
+
+```text
+                 Remote Repository
+                       ↑
+                     push
+                       │
+                       │
+Local Repository ───────────────
+       ↑
+    commit
+       ↑
+ Staging Area
+       ↑
+    git add
+       ↑
+Working Directory
+```
+
+Branches and HEAD exist around the commit history:
+
+```text
+              feature/login
+                    ↓
+A ─── B ─── C ─── D ─── E
+              ↑           ↑
+            main         HEAD
+```
+
+And remote-tracking references let your local Git remember the state it last fetched from a remote:
+
+```text
+origin/main
+    ↓
+    E
+
+A ─── B ─── C ─── D ─── E
+                         ↑
+                       main
+```
+
+### The key relationships to remember
+
+```text
+Commit
+  ↓
+represents a project snapshot
+
+Branch
+  ↓
+points to a commit
+
+HEAD
+  ↓
+identifies your current position
+
+Remote
+  ↓
+names another repository
+
+Fetch
+  ↓
+updates your local knowledge of the remote
+
+Pull
+  ↓
+fetches + integrates remote changes
+
+Push
+  ↓
+sends local commits to the remote
+```
+
+> **The big picture:**
+> Git is a system of **commits, references, and relationships**.
+> Branches point to commits, HEAD identifies where you are, remotes identify other repositories, and fetch/pull/push control how information moves between your local repository and those remote repositories.
